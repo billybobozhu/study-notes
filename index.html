@@ -97,5 +97,34 @@ def contains_duplicate_brute(nums):
 <li>手写版通常要原地 partition（双指针交换），简洁版先讲思路。</li>
 </ul>
 </div>
+<div class="card">
+<h2>第2课 · 双指针<span class="date">2026-12-22</span></h2>
+<span class="tag todo">轻量版 · 练习可选</span>
+<p><b>核心思想：有序时，用两个指针从两端往中间夹。</b>和太小就让左指针右移（和变大），和太大就让右指针左移（和变小）——每一步都能排除一整排组合，所以 O(n) 时间、O(1) 空间，不用哈希表。</p>
+<div class="key">判断口诀：<b>太小动左，太大动右。</b>前提是数组有序；无序就别硬套，要么先排序（O(n log n)，且下标会乱），要么回哈希表。</div>
+<h3>例题 Two Sum II - Input Array Is Sorted (LC167)</h3>
+<p>给定已按非递减排序的数组 numbers 和 target，找两个数相加等于 target，返回它们的下标（题目要求 1-based，且保证恰好一组解、不能重复用同一个元素）。例：numbers=[2,7,11,15], target=9 → [1,2]。</p>
+<p>思路：left 指最小、right 指最大。和 &lt; target 说明连最大的搭档都不够，left 这个数跟谁配都太小，left 右移排除它；和 &gt; target 同理排除 right。两个指针只往中间走、从不回头，所以最多 n 步。</p>
+<pre><code>def two_sum_sorted(numbers, target):
+    left, right = 0, len(numbers) - 1
+    while left &lt; right:
+        s = numbers[left] + numbers[right]
+        if s == target:
+            return [left + 1, right + 1]  # 题目要 1-based
+        elif s &lt; target:
+            left += 1   # 太小，动左
+        else:
+            right -= 1  # 太大，动右</code></pre>
+<h3>易错点 / 追问</h3>
+<ul>
+<li>条件是 <code>left &lt; right</code> 不是 <code>&lt;=</code>：同一个元素不能用两次，left==right 时已经没 pair 了。</li>
+<li>返回下标前确认题目要 0-based 还是 1-based，LC167 是 1-based，这是最常见的白丢分。</li>
+<li>跟第1课对比：无序 + 要原下标 → 哈希 O(n) 空间；有序 → 双指针 O(1) 空间。先排序再双指针也能做无序版，但原下标丢了、还要 O(n log n)，除非题目只要值不要下标。</li>
+<li>为什么不会错过答案：left 右移时，被排除的 numbers[left] 和任何 ≤right 的数相加都 ≤ 当前和 &lt; target，不可能有解——这句正确性论证就是面试官想听的。</li>
+</ul>
+<h3>可选练习 Valid Palindrome (LC125) · Easy</h3>
+<p>给定字符串 s，只考虑字母和数字、忽略大小写，判断它是不是回文。例："A man, a plan, a canal: Panama" → True；"race a car" → False；" " → True。</p>
+<p>同型提示就一句：还是左右两指针往中间夹，只是遇到非字母数字要跳过。没有当晚期限，什么时候有空写完发我就行。</p>
+</div>
 </body>
 </html>
