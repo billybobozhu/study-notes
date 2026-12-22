@@ -142,7 +142,12 @@ def contains_duplicate_brute(nums):
 <li>right = len(numbers) 越界，应为 len-1</li>
 <li>= 赋值 vs == 比较</li>
 <li>三个 if 分开写一轮动两次指针，要用 if/elif/else</li>
-<li>返回 1-based 下标 [left+1, right+1]</li></ul></div>
+<li>返回 1-based 下标 [left+1, right+1]</li></ul><h3>字符判断三件套</h3><ul>
+<li><code>c.isalpha()</code> 只字母；<code>c.isdigit()</code> 只数字；<code>c.isalnum()</code> 字母或数字。</li>
+<li>手动版：<code>('a' &lt;= c &lt;= 'z') or ('A' &lt;= c &lt;= 'Z') or ('0' &lt;= c &lt;= '9')</code>，字符比的是 ASCII 编码。</li>
+<li>清洗版回文：<code>t = [c.lower() for c in s if c.isalnum()]</code>，t 是字符列表；原地跳过版 O(1) 空间更优。</li>
+<li>字符串不可变：<code>s.replace(...)</code> 返回新串，必须接住赋值。</li></ul>
+</div>
 </main></div>
 <script>
 document.querySelectorAll('.card h2').forEach((h,i)=>{h.id='lesson-'+i;const a=document.createElement('a');a.href='#lesson-'+i;a.textContent=h.childNodes[0].textContent;document.getElementById('navLinks').appendChild(a);});
