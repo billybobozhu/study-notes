@@ -14,9 +14,21 @@ h1{font-size:26px;margin-bottom:4px}.sub{color:#888;margin-bottom:24px}
 pre{background:#1e1e2e;color:#e8e8f0;padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.55}
 code{font-family:Consolas,monospace}
 .key{background:#fffde7;border-left:4px solid #f9a825;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+body{max-width:none;margin:0;padding:0}
+.layout{display:flex;max-width:1180px;margin:0 auto}
+nav{position:sticky;top:0;height:100vh;width:230px;flex:none;padding:28px 18px;border-right:1px solid #e5e2d9;box-sizing:border-box}
+nav .brand{font-weight:700;font-size:18px;margin-bottom:16px}
+nav a{display:block;color:#444;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:14px}
+nav a:hover{background:#efeee7}
+#langBtn{margin-top:18px;border:1px solid #d8d4c8;background:#fff;border-radius:20px;padding:6px 16px;cursor:pointer;font-size:14px}
+main{flex:1;min-width:0;padding:24px 28px 60px}
+@media(max-width:760px){nav{display:none}main{padding:20px 16px 60px}}
 </style>
 </head>
 <body>
+<div class="layout">
+<nav><div class="brand">学习笔记</div><div id="navLinks"></div><button id="langBtn" onclick="toggleLang()">EN / 中文</button></nav>
+<main>
 <h1>学习笔记</h1>
 <div class="sub">从 2026-12-21 开始 · 例题先讲，再做练习 · mumu 每日更新</div>
 
@@ -125,12 +137,18 @@ def contains_duplicate_brute(nums):
 <h3>可选练习 Valid Palindrome (LC125) · Easy</h3>
 <p>给定字符串 s，只考虑字母和数字、忽略大小写，判断它是不是回文。例："A man, a plan, a canal: Panama" → True；"race a car" → False；" " → True。</p>
 <p>同型提示就一句：还是左右两指针往中间夹，只是遇到非字母数字要跳过。没有当晚期限，什么时候有空写完发我就行。</p>
-</div>
 <h3>我的问题</h3><ul><li>用哈希是不是也能做？→ 能，但题目给了有序就是暗示双指针，O(1) 空间更优。条件即提示。</li></ul>
 <h3>易错点（自己写时踩的）</h3><ul>
 <li>right = len(numbers) 越界，应为 len-1</li>
 <li>= 赋值 vs == 比较</li>
 <li>三个 if 分开写一轮动两次指针，要用 if/elif/else</li>
-<li>返回 1-based 下标 [left+1, right+1]</li></ul>
+<li>返回 1-based 下标 [left+1, right+1]</li></ul></div>
+</main></div>
+<script>
+document.querySelectorAll('.card h2').forEach((h,i)=>{h.id='lesson-'+i;const a=document.createElement('a');a.href='#lesson-'+i;a.textContent=h.childNodes[0].textContent;document.getElementById('navLinks').appendChild(a);});
+const EN={'学习笔记':'Study Notes','从 2026-12-21 开始 · 例题先讲，再做练习 · mumu 每日更新':'Started 2026-12-21 · worked example first, then practice · updated daily by mumu','第1课 · 数组 + 哈希表':'Lesson 1 · Arrays + Hash Table','补充 · 快速排序':'Extra · Quicksort','第2课 · 双指针':'Lesson 2 · Two Pointers','已完成':'Done','练习已完成':'Practice done','轻量版 · 练习可选':'Light version · practice optional','我的问题':'My questions','易错点':'Pitfalls','易错点 / 追问':'Pitfalls / follow-ups','易错点（自己写时踩的）':'Pitfalls (from my own code)'};
+let lang='zh';const orig=new Map();
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.querySelectorAll('h1,h2,h3,.sub,.tag,.brand').forEach(el=>{el.childNodes.forEach(n=>{if(n.nodeType===3){const t=n.textContent.trim();if(!orig.has(n))orig.set(n,t);if(lang==='en'&&EN[orig.get(n)])n.textContent=EN[orig.get(n)];else if(lang==='zh')n.textContent=orig.get(n);}});});document.querySelectorAll('#navLinks a').forEach(a=>{const t=a.textContent.trim();if(lang==='en'&&EN[t])a.textContent=EN[t];else if(lang==='zh'){const k=Object.keys(EN).find(k=>EN[k]===t);if(k)a.textContent=k;}});}
+</script>
 </body>
 </html>
