@@ -28,7 +28,7 @@ main{flex:1;min-width:0;padding:24px 28px 60px}
 <body>
 <div class="layout">
 <nav><div class="brand">学习笔记</div><div id="navLinks"></div><button id="langBtn" onclick="toggleLang()">EN / 中文</button></nav>
-<main>
+<main><div id="content-zh">
 <h1>学习笔记</h1>
 <div class="sub">从 2026-12-21 开始 · 例题先讲，再做练习 · mumu 每日更新</div>
 
@@ -148,12 +148,148 @@ def contains_duplicate_brute(nums):
 <li>清洗版回文：<code>t = [c.lower() for c in s if c.isalnum()]</code>，t 是字符列表；原地跳过版 O(1) 空间更优。</li>
 <li>字符串不可变：<code>s.replace(...)</code> 返回新串，必须接住赋值。</li></ul>
 </div>
-</main></div>
+</div>
+<div id="content-en" hidden>
+<h1>Study Notes</h1>
+<div class="sub">Started 2026-12-21 · worked example first, then practice · updated daily by mumu</div>
+
+<div class="card">
+<h2>Lesson 1 · Arrays + Hash Table<span class="date">2026-12-21</span></h2>
+<span class="tag">Done</span><span class="tag">Practice done</span>
+<p><b>Core idea: trade space for time.</b> Hash lookup is O(1), turning "is this value present?" from O(n) into O(1), so O(n²) problems become O(n).</p>
+<div class="key">Pattern: <b>the key is what you look up, the value is what you need to return.</b></div>
+<h3>Worked example: Two Sum (LC1)</h3>
+<p>Rewrite it: a + b = target → b = target − a, then check whether need is in the hash map. State the O(n²) brute force first as a fallback, then optimise to O(n) time / O(n) space.</p>
+<pre><code>def twosum(nums, target):
+    seen = {}  # value -&gt; index
+    for i, x in enumerate(nums):
+        if target - x in seen:
+            return [seen[target - x], i]
+        seen[x] = i</code></pre>
+<h3>My questions</h3>
+<ul>
+<li>Is the hash key the value and the value the original index? → Yes. You look up by value, so the value is the key; you return the index, so the index is stored as the value.</li>
+</ul>
+<h3>Pitfalls</h3>
+<ul>
+<li><span class="tag bug">bug</span> First version indented <code>seen[x]=i</code> outside the loop, so seen stayed empty → after writing, walk through an example in your head.</li>
+<li>Check before storing, so an element never pairs with itself ([3], target=6).</li>
+<li>Duplicates work: [3,3] with target=6 correctly returns [0,1].</li>
+<li>Sorted array → two pointers, O(1) space.</li>
+<li>Return all unique pairs → sort + two pointers + dedupe (the Three Sum setup).</li>
+</ul>
+<h3>Practice: Contains Duplicate (LC217) ✅ done 2026-12-22</h3>
+<pre><code>def contains_duplicate(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False</code></pre>
+<ul><li><span class="tag bug">bug</span> First version used <code>seen[x]=1</code> (dict syntax) on a set → sets use <code>.add(x)</code>. Use a dict when you store extra info, a set when you only check existence.</li></ul>
+<h3>Follow-up: no extra space allowed? Three trade-offs</h3>
+<pre><code># 1) Hash: O(n) time, O(n) space (the intended solution)
+def contains_duplicate(nums):
+    seen = set()
+    for x in nums:
+        if x in seen: return True
+        seen.add(x)
+    return False
+
+# 2) Sort: O(n log n) time, O(1) space, but mutates the array
+def contains_duplicate_sort(nums):
+    nums.sort()
+    for i in range(1, len(nums)):
+        if nums[i] == nums[i-1]: return True
+    return False
+
+# 3) Brute force: O(n^2) time, O(1) space
+def contains_duplicate_brute(nums):
+    for i in range(len(nums)):
+        for j in range(i+1, len(nums)):
+            if nums[i] == nums[j]: return True
+    return False</code></pre>
+<p>Present all three and let the interviewer choose — that is the Staff-level answer.</p>
+</div>
+
+<div class="card">
+<h2>Extra · Quicksort<span class="date">2026-12-22</span></h2>
+<p><b>Core: divide and conquer.</b> Pick a pivot, split the array into &lt;pivot and &gt;pivot, and recursively sort both sides. Partition is the heart of it, and also the basis of QuickSelect (k-th largest).</p>
+<pre><code>def quicksort(nums):
+    if len(nums) &lt;= 1:
+        return nums
+    pivot = nums[len(nums)//2]
+    left  = [x for x in nums if x &lt; pivot]
+    mid   = [x for x in nums if x == pivot]
+    right = [x for x in nums if x &gt; pivot]
+    return quicksort(left) + mid + quicksort(right)</code></pre>
+<ul>
+<li>Average O(n log n), worst O(n²) (pivot keeps hitting an extreme, e.g. taking the first element of an already sorted array).</li>
+<li>Avoid the worst case: random pivot, or median of three.</li>
+<li>Not stable; merge sort is stable but needs O(n) space. Python's built-in sort is Timsort.</li>
+<li>A hand-written version usually needs in-place partition (two-pointer swaps); use the concise version to explain the idea first.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Lesson 2 · Two Pointers<span class="date">2026-12-22</span></h2>
+<span class="tag todo">Light version · practice optional</span>
+<p><b>Core idea: on a sorted array, close in from both ends with two pointers.</b> Sum too small → move the left pointer right (sum grows); sum too big → move the right pointer left (sum shrinks). Each step eliminates a whole row of combinations, so O(n) time and O(1) space, no hash map needed.</p>
+<div class="key">Rule of thumb: <b>too small, move left; too big, move right.</b> This needs a sorted array; if it is unsorted, either sort first (O(n log n), and indices get scrambled) or go back to a hash map.</div>
+<h3>Worked example: Two Sum II - Input Array Is Sorted (LC167)</h3>
+<p>Given numbers sorted in non-decreasing order and a target, find two numbers that add up to target and return their indices (the problem wants 1-based indices, guarantees exactly one solution, and forbids reusing an element). Example: numbers=[2,7,11,15], target=9 → [1,2].</p>
+<p>Approach: left points at the smallest, right at the largest. If the sum &lt; target, even the biggest partner is not enough, so left is too small for anyone — move it right and eliminate it; if the sum &gt; target, eliminate right the same way. The pointers only move inward and never backtrack, so at most n steps.</p>
+<pre><code>def two_sum_sorted(numbers, target):
+    left, right = 0, len(numbers) - 1
+    while left &lt; right:
+        s = numbers[left] + numbers[right]
+        if s == target:
+            return [left + 1, right + 1]  # problem wants 1-based
+        elif s &lt; target:
+            left += 1   # too small, move left
+        else:
+            right -= 1  # too big, move right</code></pre>
+<h3>Pitfalls / follow-ups</h3>
+<ul>
+<li>The condition is <code>left &lt; right</code>, not <code>&lt;=</code>: an element cannot be used twice, and at left==right there is no pair left.</li>
+<li>Before returning indices, check whether the problem wants 0-based or 1-based. LC167 is 1-based — the most common free point to lose.</li>
+<li>Contrast with Lesson 1: unsorted + original indices needed → hash map, O(n) space; sorted → two pointers, O(1) space. Sorting then two pointers also solves the unsorted version, but loses the original indices and costs O(n log n) — only fine if the problem wants values, not indices.</li>
+<li>Why no answer is missed: when left moves right, the eliminated numbers[left] plus anything ≤right is ≤ the current sum &lt; target, so it cannot be part of a solution — this correctness argument is exactly what the interviewer wants to hear.</li>
+</ul>
+<h3>Optional practice: Valid Palindrome (LC125) · Easy</h3>
+<p>Given a string s, considering only letters and digits and ignoring case, decide whether it is a palindrome. Examples: "A man, a plan, a canal: Panama" → True; "race a car" → False; " " → True.</p>
+<p>One hint, same pattern: still two pointers closing in, just skip non-alphanumeric characters. No same-night deadline — send it whenever you have time.</p>
+<h3>My questions</h3><ul><li>Could a hash map do this too? → Yes, but the sorted condition is the hint for two pointers, and O(1) space wins. Conditions are hints.</li></ul>
+<h3>Pitfalls (from my own code)</h3><ul>
+<li>right = len(numbers) is out of bounds; it should be len-1</li>
+<li>= is assignment, == is comparison</li>
+<li>Three separate ifs can move a pointer twice in one round; use if/elif/else</li>
+<li>Return 1-based indices [left+1, right+1]</li></ul><h3>Character checks: the trio</h3><ul>
+<li><code>c.isalpha()</code> letters only; <code>c.isdigit()</code> digits only; <code>c.isalnum()</code> letters or digits.</li>
+<li>Manual version: <code>('a' &lt;= c &lt;= 'z') or ('A' &lt;= c &lt;= 'Z') or ('0' &lt;= c &lt;= '9')</code> — characters compare by ASCII code.</li>
+<li>Clean-first palindrome: <code>t = [c.lower() for c in s if c.isalnum()]</code>, where t is a list of characters; the in-place skipping version is better at O(1) space.</li>
+<li>Strings are immutable: <code>s.replace(...)</code> returns a new string — you must assign the result.</li></ul>
+</div>
+</div></main></div>
 <script>
-document.querySelectorAll('.card h2').forEach((h,i)=>{h.id='lesson-'+i;const a=document.createElement('a');a.href='#lesson-'+i;a.textContent=h.childNodes[0].textContent;document.getElementById('navLinks').appendChild(a);});
-const EN={'学习笔记':'Study Notes','从 2026-12-21 开始 · 例题先讲，再做练习 · mumu 每日更新':'Started 2026-12-21 · worked example first, then practice · updated daily by mumu','第1课 · 数组 + 哈希表':'Lesson 1 · Arrays + Hash Table','补充 · 快速排序':'Extra · Quicksort','第2课 · 双指针':'Lesson 2 · Two Pointers','已完成':'Done','练习已完成':'Practice done','轻量版 · 练习可选':'Light version · practice optional','我的问题':'My questions','易错点':'Pitfalls','易错点 / 追问':'Pitfalls / follow-ups','易错点（自己写时踩的）':'Pitfalls (from my own code)'};
-let lang='zh';const orig=new Map();
-function toggleLang(){lang=lang==='zh'?'en':'zh';document.querySelectorAll('h1,h2,h3,.sub,.tag,.brand').forEach(el=>{el.childNodes.forEach(n=>{if(n.nodeType===3){const t=n.textContent.trim();if(!orig.has(n))orig.set(n,t);if(lang==='en'&&EN[orig.get(n)])n.textContent=EN[orig.get(n)];else if(lang==='zh')n.textContent=orig.get(n);}});});document.querySelectorAll('#navLinks a').forEach(a=>{const t=a.textContent.trim();if(lang==='en'&&EN[t])a.textContent=EN[t];else if(lang==='zh'){const k=Object.keys(EN).find(k=>EN[k]===t);if(k)a.textContent=k;}});}
+let lang='zh';
+function buildNav(){
+  const nav=document.getElementById('navLinks');nav.innerHTML='';
+  document.querySelectorAll('#content-'+lang+' .card h2').forEach((h,i)=>{
+    h.id='lesson-'+lang+'-'+i;
+    const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.childNodes[0].textContent;
+    nav.appendChild(a);
+  });
+  document.querySelector('.brand').textContent = lang==='zh' ? '学习笔记' : 'Study Notes';
+  document.title = lang==='zh' ? '学习笔记' : 'Study Notes';
+}
+function toggleLang(){
+  lang = lang==='zh' ? 'en' : 'zh';
+  document.getElementById('content-zh').hidden = lang!=='zh';
+  document.getElementById('content-en').hidden = lang!=='en';
+  document.documentElement.lang = lang==='zh' ? 'zh-CN' : 'en';
+  buildNav();
+}
+buildNav();
 </script>
 </body>
 </html>
