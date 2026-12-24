@@ -178,6 +178,35 @@ def contains_duplicate_brute(nums):
 <p>给定整数数组 nums 和整数 k，找长度恰好为 k 的连续子数组的最大平均值，返回这个平均值。例：nums=[1,12,-5,-6,50,3], k=4 → 12.75（子数组 [12,-5,-6,50]）。</p>
 <p>这是固定长度窗口：先算前 k 个的和，之后每右移一格，加新进来的、减刚出去的，不用重算整段和。没有当晚期限，学车回来有空再写，写完发我。</p>
 </div>
+<div class="card">
+<h2>第4课 · 前缀和<span class="date">2026-12-24</span></h2>
+<span class="tag todo">练习待完成</span>
+<p><b>核心思想：先把"从头加到这里"存下来，任意一段连续区间的和就是两个前缀和相减。</b>再配上第1课的哈希表，"找和为 k 的子数组"就变成"找出现过几次 prefix − k"。</p>
+<div class="key">变形：子数组和 = k → <b>prefix[j] − prefix[i] = k → prefix[i] = prefix[j] − k</b>。和 Two Sum 一样，把等式改成"查一个值在不在"。</div>
+<h3>例题 Subarray Sum Equals K (LC560) · Medium</h3>
+<p>给定整数数组 nums（可含负数）和整数 k，数一共有多少个连续子数组的和等于 k。例：nums=[1,1,1], k=2 → 2；nums=[1,2,3], k=3 → 2。</p>
+<p>思路：边走边维护当前前缀和 prefix，哈希表记每个前缀和出现过几次。走到每个位置，先查 prefix − k 出现过几次——每出现一次，就有一个以当前位置结尾、和为 k 的子数组；然后再把当前 prefix 记进表。暴力枚举所有起止点是 O(n²)，这个是 O(n) 时间 / O(n) 空间。</p>
+<pre><code>def subarray_sum(nums, k):
+    counts = {0: 1}  # 前缀和 -&gt; 出现次数，0 是"空前缀"
+    prefix = 0
+    ans = 0
+    for x in nums:
+        prefix += x
+        ans += counts.get(prefix - k, 0)
+        counts[prefix] = counts.get(prefix, 0) + 1
+    return ans</code></pre>
+<h3>易错点 / 追问</h3>
+<ul>
+<li><code>counts = {0: 1}</code> 不能漏：它代表"还没开始加"的空前缀，子数组从下标 0 开始时靠它计数（如 nums=[3], k=3）。</li>
+<li>存的是<b>次数</b>不是存不存在：同一个前缀和出现多次，每次都对应一个不同的子数组，用 set 会少算。</li>
+<li>顺序是先查后存：先把当前 prefix 存进去，k=0 时会把"空子数组"也算上。</li>
+<li>为什么不能用滑动窗口：有负数时窗口和不单调，右扩不一定变大、左缩不一定变小，窗口的排除逻辑失效——这正是前缀和+哈希的用武之地。数组全为正数时两者都能做，窗口只要 O(1) 空间。</li>
+<li>只问区间和查询（多次查 [l, r] 的和）时不用哈希，预处理前缀数组，每次查询 O(1) 相减。</li>
+</ul>
+<h3>练习 Find Pivot Index (LC724) · Easy</h3>
+<p>给定整数数组 nums，找一个下标 pivot，使得它左边所有元素之和等于右边所有元素之和（pivot 本身不计入任何一边；某一边没有元素时，那边的和为 0）。返回最左边的这种下标，没有则返回 -1。例：nums=[1,7,3,6,5,6] → 3；nums=[1,2,3] → -1；nums=[2,1,-1] → 0。</p>
+<p>同型题：还是先想前缀和怎么帮你把"左边和 / 右边和"变成 O(1) 能算的东西。写完把代码或思路发我，我帮你看。</p>
+</div>
 </div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
@@ -328,6 +357,35 @@ def contains_duplicate_brute(nums):
 <h3>Optional practice: Maximum Average Subarray I (LC643) · Easy</h3>
 <p>Given an integer array nums and an integer k, find the maximum average of any contiguous subarray of length exactly k, and return that average. Example: nums=[1,12,-5,-6,50,3], k=4 → 12.75 (subarray [12,-5,-6,50]).</p>
 <p>This is a fixed-size window: sum the first k elements, then each step right adds the incoming element and subtracts the outgoing one — never recompute the whole sum. No same-night deadline; write it after your driving lesson whenever you have time, and send it to me.</p>
+</div>
+<div class="card">
+<h2>Lesson 4 · Prefix Sums<span class="date">2026-12-24</span></h2>
+<span class="tag todo">Practice pending</span>
+<p><b>Core idea: record "the sum from the start up to here", and the sum of any contiguous subarray is just the difference of two prefix sums.</b> Pair that with the Lesson 1 hash map, and "find subarrays summing to k" becomes "how many times has prefix − k appeared before?"</p>
+<div class="key">The rewrite: subarray sum = k → <b>prefix[j] − prefix[i] = k → prefix[i] = prefix[j] − k</b>. Exactly like Two Sum: rearrange the equation into "look up one value".</div>
+<h3>Worked example: Subarray Sum Equals K (LC560) · Medium</h3>
+<p>Given an integer array nums (negatives allowed) and an integer k, count how many contiguous subarrays sum to k. Examples: nums=[1,1,1], k=2 → 2; nums=[1,2,3], k=3 → 2.</p>
+<p>Approach: walk through once keeping the running prefix sum, with a hash map counting how often each prefix sum has occurred. At each position, first look up how many times prefix − k has occurred — each occurrence is one subarray ending here that sums to k — then record the current prefix. Brute force over all start/end pairs is O(n²); this is O(n) time / O(n) space.</p>
+<pre><code>def subarray_sum(nums, k):
+    counts = {0: 1}  # prefix sum -&gt; occurrences; 0 is the empty prefix
+    prefix = 0
+    ans = 0
+    for x in nums:
+        prefix += x
+        ans += counts.get(prefix - k, 0)
+        counts[prefix] = counts.get(prefix, 0) + 1
+    return ans</code></pre>
+<h3>Pitfalls / follow-ups</h3>
+<ul>
+<li>Do not drop <code>counts = {0: 1}</code>: it is the empty prefix before anything is added, and subarrays starting at index 0 are counted through it (e.g. nums=[3], k=3).</li>
+<li>Store <b>counts</b>, not mere existence: the same prefix sum occurring several times means several different subarrays; a set would undercount.</li>
+<li>Look up before storing: store the current prefix first and, when k=0, you would count the empty subarray too.</li>
+<li>Why not a sliding window: with negatives the window sum is not monotonic — expanding right need not increase it, shrinking left need not decrease it — so the window's elimination logic breaks. That is exactly where prefix sums plus a hash map earn their keep. With all-positive numbers both work, and the window needs only O(1) space.</li>
+<li>For pure range-sum queries (many queries of sum over [l, r]) you need no hash map: precompute the prefix array and answer each query with one O(1) subtraction.</li>
+</ul>
+<h3>Practice: Find Pivot Index (LC724) · Easy</h3>
+<p>Given an integer array nums, find an index pivot such that the sum of all elements strictly to its left equals the sum of all elements strictly to its right (the pivot itself counts for neither side; an empty side sums to 0). Return the leftmost such index, or -1 if none exists. Examples: nums=[1,7,3,6,5,6] → 3; nums=[1,2,3] → -1; nums=[2,1,-1] → 0.</p>
+<p>Same family: think about how a prefix sum turns "left sum / right sum" into something you can compute in O(1). Send me your code or your approach when you are done and I will review it.</p>
 </div>
 </div></main></div>
 <script>
