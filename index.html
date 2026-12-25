@@ -207,6 +207,51 @@ def contains_duplicate_brute(nums):
 <p>给定整数数组 nums，找一个下标 pivot，使得它左边所有元素之和等于右边所有元素之和（pivot 本身不计入任何一边；某一边没有元素时，那边的和为 0）。返回最左边的这种下标，没有则返回 -1。例：nums=[1,7,3,6,5,6] → 3；nums=[1,2,3] → -1；nums=[2,1,-1] → 0。</p>
 <p>同型题：还是先想前缀和怎么帮你把"左边和 / 右边和"变成 O(1) 能算的东西。写完把代码或思路发我，我帮你看。</p>
 </div>
+<div class="card">
+<h2>第5课 · 排序 + 双指针<span class="date">2026-12-25</span></h2>
+<span class="tag todo">练习待完成</span>
+<p><b>核心思想：先排序，把"无序里找组合"变成"有序里对撞双指针"。</b>固定第一个数，剩下两个数就是第2课的 Two Sum II——三数问题降一维，变成两数问题。</p>
+<div class="key">口诀还是那句：<b>和太小动左，和太大动右。</b>排序额外送你一个礼物：重复元素挨在一起，去重只要跳过相邻相同值。</div>
+<h3>例题 3Sum (LC15) · Medium</h3>
+<p>给定整数数组 nums，找出所有和为 0 的三元组 [a, b, c]（三个下标不同），结果里不能有重复三元组。例：nums=[-1,0,1,2,-1,-4] → [[-1,-1,2],[-1,0,1]]；nums=[0,1,1] → []；nums=[0,0,0] → [[0,0,0]]。</p>
+<p>思路：先排序。枚举第一个数 nums[i]，在它右边用 left/right 对撞找和为 -nums[i] 的两个数。暴力三层循环 O(n³)，这个是排序 O(n log n) + 双指针 O(n²)，额外空间 O(1)（不算输出；Python sort 本身的栈空间面试时可以提一句）。</p>
+<pre><code>def three_sum(nums):
+    nums.sort()
+    res = []
+    n = len(nums)
+    for i in range(n - 2):
+        if nums[i] &gt; 0:
+            break  # 最小的都 &gt; 0，后面只会更大
+        if i &gt; 0 and nums[i] == nums[i - 1]:
+            continue  # 第一个数去重
+        left, right = i + 1, n - 1
+        while left &lt; right:
+            s = nums[i] + nums[left] + nums[right]
+            if s &lt; 0:
+                left += 1
+            elif s &gt; 0:
+                right -= 1
+            else:
+                res.append([nums[i], nums[left], nums[right]])
+                left += 1
+                right -= 1
+                while left &lt; right and nums[left] == nums[left - 1]:
+                    left += 1  # 第二个数去重
+                while left &lt; right and nums[right] == nums[right + 1]:
+                    right -= 1  # 第三个数去重
+    return res</code></pre>
+<h3>易错点 / 追问</h3>
+<ul>
+<li>去重有三处，漏一处就出重复三元组：i 跳过与前一个相同的、找到答案后 left 跳过相同、right 跳过相同。注意 left/right 是<b>先移动再和移动前的位置比</b>，顺序反了会漏解或死循环。</li>
+<li>为什么 i 去重比的是 nums[i-1] 而不是 nums[i+1]：和前面相同意味着这一轮的组合上一轮已经找过了；比后面会把 [0,0,0] 这种合法解跳掉。</li>
+<li><code>nums[i] &gt; 0</code> 就 break 是排序送的剪枝：第一个数已经是正数，后面全是正数，和不可能为 0。</li>
+<li>为什么不用哈希做三数：哈希版去重很痛苦（得把三元组排序塞进 set），而且空间 O(n)。排序+双指针去重天然、空间 O(1)，这题就是为它设计的——"条件即提示"，题目要求不重复三元组就是在暗示排序。</li>
+<li>追问变体：3Sum Closest（找和最接近 target 的三元组）骨架一模一样，只是记录最接近的和、不用去重；4Sum 是再套一层枚举，O(n³)。</li>
+</ul>
+<h3>练习 Container With Most Water (LC11) · Medium</h3>
+<p>给定长度为 n 的整数数组 height，height[i] 表示第 i 条竖线的高度。选两条竖线 i &lt; j，它们和 x 轴围成的容器能装的水量是 min(height[i], height[j]) × (j - i)。求能装的最大水量。例：height=[1,8,6,2,5,4,8,3,7] → 49（选下标 1 和 8，min(8,7) × 7 = 49）；height=[1,1] → 1。</p>
+<p>同型题：还是两端对撞的双指针，但这次数组<b>不能排序</b>（下标距离就是宽度），移动哪一边的理由也和 3Sum 不一样——先想清楚"为什么动这一边不会错过最优解"，再写代码。圣诞快乐，不用今晚赶，写完把代码或思路发我。</p>
+</div>
 </div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
@@ -386,6 +431,51 @@ def contains_duplicate_brute(nums):
 <h3>Practice: Find Pivot Index (LC724) · Easy</h3>
 <p>Given an integer array nums, find an index pivot such that the sum of all elements strictly to its left equals the sum of all elements strictly to its right (the pivot itself counts for neither side; an empty side sums to 0). Return the leftmost such index, or -1 if none exists. Examples: nums=[1,7,3,6,5,6] → 3; nums=[1,2,3] → -1; nums=[2,1,-1] → 0.</p>
 <p>Same family: think about how a prefix sum turns "left sum / right sum" into something you can compute in O(1). Send me your code or your approach when you are done and I will review it.</p>
+</div>
+<div class="card">
+<h2>Lesson 5 · Sorting + Two Pointers<span class="date">2026-12-25</span></h2>
+<span class="tag todo">Practice pending</span>
+<p><b>Core idea: sort first, turning "find a combination in an unordered array" into "converging two pointers on an ordered one".</b> Fix the first number and the remaining two are exactly Lesson 2's Two Sum II — a three-number problem drops a dimension and becomes a two-number problem.</p>
+<div class="key">Same mantra as before: <b>sum too small, move left; sum too big, move right.</b> Sorting also gives you a gift: duplicates sit next to each other, so deduplication is just skipping equal neighbours.</div>
+<h3>Worked example: 3Sum (LC15) · Medium</h3>
+<p>Given an integer array nums, find all triplets [a, b, c] at three distinct indices that sum to 0, with no duplicate triplets in the result. Examples: nums=[-1,0,1,2,-1,-4] → [[-1,-1,2],[-1,0,1]]; nums=[0,1,1] → []; nums=[0,0,0] → [[0,0,0]].</p>
+<p>Approach: sort first. Enumerate the first number nums[i], then converge left/right over the part to its right looking for two numbers summing to -nums[i]. Brute force is three nested loops, O(n³); this is O(n log n) to sort plus O(n²) for the pointers, with O(1) extra space beyond the output (worth a mention in the room: Python's sort uses some stack space itself).</p>
+<pre><code>def three_sum(nums):
+    nums.sort()
+    res = []
+    n = len(nums)
+    for i in range(n - 2):
+        if nums[i] &gt; 0:
+            break  # smallest remaining is positive; it only grows
+        if i &gt; 0 and nums[i] == nums[i - 1]:
+            continue  # dedupe the first number
+        left, right = i + 1, n - 1
+        while left &lt; right:
+            s = nums[i] + nums[left] + nums[right]
+            if s &lt; 0:
+                left += 1
+            elif s &gt; 0:
+                right -= 1
+            else:
+                res.append([nums[i], nums[left], nums[right]])
+                left += 1
+                right -= 1
+                while left &lt; right and nums[left] == nums[left - 1]:
+                    left += 1  # dedupe the second number
+                while left &lt; right and nums[right] == nums[right + 1]:
+                    right -= 1  # dedupe the third number
+    return res</code></pre>
+<h3>Pitfalls / follow-ups</h3>
+<ul>
+<li>Deduplication happens in three places, and missing any one produces duplicate triplets: i skips a value equal to its predecessor, and after a hit left and right each skip equal values. Note left/right <b>move first, then compare against where they just were</b> — reversing that order loses solutions or loops forever.</li>
+<li>Why i compares against nums[i-1], not nums[i+1]: equal to the previous value means this round's combinations were already found last round; comparing forwards would skip legal answers like [0,0,0].</li>
+<li>The <code>nums[i] &gt; 0</code> break is pruning that sorting hands you: if the first number is already positive, everything after it is positive too and the sum can never be 0.</li>
+<li>Why not hash your way through 3Sum: the hash version makes deduplication painful (sort each triplet into a set) and costs O(n) space. Sorting plus two pointers dedupes naturally in O(1) space — the problem is designed for it. "The condition is the hint": requiring no duplicate triplets is the problem whispering "sort me".</li>
+<li>Follow-up variants: 3Sum Closest (triplet sum closest to a target) uses the identical skeleton, just tracking the closest sum with no deduplication; 4Sum adds one more enumeration layer, O(n³).</li>
+</ul>
+<h3>Practice: Container With Most Water (LC11) · Medium</h3>
+<p>Given an integer array height of length n, where height[i] is the height of the i-th vertical line, choose two lines i &lt; j; together with the x-axis they hold min(height[i], height[j]) × (j - i) units of water. Return the maximum amount of water any pair can hold. Examples: height=[1,8,6,2,5,4,8,3,7] → 49 (indices 1 and 8: min(8,7) × 7 = 49); height=[1,1] → 1.</p>
+<p>Same family: converging two pointers again, but this time the array <b>cannot be sorted</b> (index distance is the width), and the reason for moving one side rather than the other is different from 3Sum — work out "why moving this side cannot skip the optimum" before you write code. Merry Christmas; no need to rush it tonight. Send me your code or your approach when you are done.</p>
 </div>
 </div></main></div>
 <script>
