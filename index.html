@@ -254,7 +254,7 @@ def contains_duplicate_brute(nums):
 </div>
 <div class="card">
 <h2>第6课 · 系统设计：限流器<span class="date">2026-12-26</span></h2>
-<span class="tag todo">练习待完成</span>
+<span class="tag">已完成</span>
 <p><b>周末系统设计第一课。</b>题目：给一个支付 API 设计限流器（rate limiter），比如每个商户每分钟最多 100 次请求，超了返回 429。</p>
 <div class="key">系统设计通用框架五步：<b>①澄清需求 ②估算规模 ③定 API ④画架构 ⑤深挖取舍</b>。面试官看的不是背出标准答案，而是你怎么一步步缩小问题、怎么做取舍。</div>
 <h3>例题走法（前半程我带，后半程你画）</h3>
@@ -277,6 +277,12 @@ def contains_duplicate_brute(nums):
 <li>如果要多区域部署、限额是全球统一的，怎么办？（提示：跨区域强一致很贵，有没有近似方案？）</li>
 </ul>
 <p>不用写代码，文字或草图都行，写完发我，我按面试官的角度帮你挑毛病和补追问。</p>
+<h3>完整答案（我的选择 + 点评补全，2026-12-26）</h3>
+<p><b>算法：令牌桶。</b>支付流量本身是突发的（大促、整点结算），令牌桶允许攒额度应对短时突发、长期保持匀速；固定窗口有边界 2 倍突发问题，滑动日志内存贵。桶容量 = 突发上限，一般设为限额本身或约 1.5 倍，并说明理由。</p>
+<p><b>状态与原子性：Redis + Lua 脚本。</b>状态很小（每商户一个令牌数 + 上次补充时间），放内存型存储即可。关键是"检查+扣减"必须原子：用一段 Lua 脚本在 Redis 内一次完成"按时间差补令牌 → 判断是否 ≥1 → 扣减 → 写回"，多台网关并发也不会超发。分两步查再扣是这道题最常见的翻车点。</p>
+<p><b>故障策略：fail open + 本地兜底。</b>支付场景拒绝正常交易的代价更高，而且 deny 会引发商户 retry 风暴，恢复瞬间流量翻倍打回来，比短暂放行更危险。但 fail open 不是无条件放行：每台网关本地内存维护一个粗粒度令牌桶（限额 ÷ 网关数），Redis 不可用时切本地限流，既不误伤交易也不完全裸奔。</p>
+<p><b>多区域：最终一致，Kafka 异步校准。</b>跨区域强一致延迟和成本都不可接受。各区域本地计数、本地判断，用量事件异步发 Kafka 汇总校准，接受短暂超限。要能量化：全球限额 100/min、三个区域同时打满时，最坏约 3 倍超限，持续时间约等于同步延迟。若业务不能接受，改按区域预分额度（如 40/30/30），用利用率换严格性。</p>
+<p><b>一句话总结：</b>令牌桶管突发，Redis+Lua 管原子，fail open+本地兜底管故障，Kafka 最终一致管多区域——每个选择都对应一个明确的取舍。</p>
 </div>
 </div>
 <div id="content-en" hidden>
@@ -505,7 +511,7 @@ def contains_duplicate_brute(nums):
 </div>
 <div class="card">
 <h2>Lesson 6 · System Design: Rate Limiter<span class="date">2026-12-26</span></h2>
-<span class="tag todo">Practice pending</span>
+<span class="tag">Done</span>
 <p><b>First weekend system-design lesson.</b> The prompt: design a rate limiter for a payment API, e.g. at most 100 requests per minute per merchant, returning 429 beyond that.</p>
 <div class="key">A general five-step framework: <b>1) clarify requirements, 2) estimate scale, 3) define the API, 4) sketch the architecture, 5) dig into trade-offs</b>. Interviewers are not looking for a memorised answer; they watch how you narrow the problem down and reason about trade-offs.</div>
 <h3>Worked walkthrough (I take the first half, you sketch the rest)</h3>
@@ -528,6 +534,12 @@ def contains_duplicate_brute(nums):
 <li>With multi-region deployment and a single global limit, what do you do? (Hint: strong cross-region consistency is expensive — is there an approximate scheme?)</li>
 </ul>
 <p>No code needed; text or a rough sketch is fine. Send it over and I will review it like an interviewer, poking holes and adding follow-ups.</p>
+<h3>Complete answer (my picks + review fill-ins, 2026-12-26)</h3>
+<p><b>Algorithm: token bucket.</b> Payment traffic is inherently bursty (promotions, top-of-hour settlement); a token bucket lets quota accumulate for short bursts while keeping the long-term rate steady. Fixed windows suffer the 2x boundary burst, and sliding logs are memory-hungry. Bucket capacity is the burst ceiling — set it at the limit itself or about 1.5x, and say why.</p>
+<p><b>State and atomicity: Redis + a Lua script.</b> The state is tiny (one token count plus a last-refill timestamp per merchant), so an in-memory store suffices. The key is that "check and decrement" must be atomic: one Lua script inside Redis does refill-by-elapsed-time, check tokens &ge; 1, decrement, and write back in a single step, so many gateways checking concurrently can never over-issue. Splitting it into a read then a write is the most common way to fail this question.</p>
+<p><b>Failure mode: fail open with a local fallback.</b> In payments, rejecting legitimate transactions costs more, and denying triggers merchant retry storms that slam back at double volume the moment you recover — worse than briefly letting traffic through. But fail open is not unconditional: each gateway keeps a coarse local token bucket in memory (limit divided by gateway count) and falls back to it when Redis is unavailable, so you neither block good traffic nor run completely unprotected.</p>
+<p><b>Multi-region: eventual consistency, Kafka for async reconciliation.</b> Strong cross-region consistency is too slow and expensive. Each region counts and decides locally, publishing usage events to Kafka for aggregate reconciliation, accepting brief over-limit windows. Be ready to quantify: with a global limit of 100/min and three regions maxing out at once, the worst case is roughly 3x over, lasting about as long as the sync delay. If the business cannot accept that, pre-split the quota by region (e.g. 40/30/30), trading utilisation for strictness.</p>
+<p><b>One-line summary:</b> token bucket for bursts, Redis+Lua for atomicity, fail open plus local fallback for outages, Kafka eventual consistency for multi-region — every choice maps to an explicit trade-off.</p>
 </div>
 </div></main></div>
 <script>
