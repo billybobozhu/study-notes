@@ -283,6 +283,53 @@ def contains_duplicate_brute(nums):
 <p><b>故障策略：fail open + 本地兜底。</b>支付场景拒绝正常交易的代价更高，而且 deny 会引发商户 retry 风暴，恢复瞬间流量翻倍打回来，比短暂放行更危险。但 fail open 不是无条件放行：每台网关本地内存维护一个粗粒度令牌桶（限额 ÷ 网关数），Redis 不可用时切本地限流，既不误伤交易也不完全裸奔。</p>
 <p><b>多区域：最终一致，Kafka 异步校准。</b>跨区域强一致延迟和成本都不可接受。各区域本地计数、本地判断，用量事件异步发 Kafka 汇总校准，接受短暂超限。要能量化：全球限额 100/min、三个区域同时打满时，最坏约 3 倍超限，持续时间约等于同步延迟。若业务不能接受，改按区域预分额度（如 40/30/30），用利用率换严格性。</p>
 <p><b>一句话总结：</b>令牌桶管突发，Redis+Lua 管原子，fail open+本地兜底管故障，Kafka 最终一致管多区域——每个选择都对应一个明确的取舍。</p>
+<h3>令牌桶详解 + 实现（2026-12-26 追问）</h3>
+<p><b>模型：</b>桶容量固定（如 100），系统以固定速率滴令牌（100/min ≈ 每秒 1.67 个），请求取 1 个令牌才放行，桶满溢出丢弃。核心价值是"攒额度"：商户安静 1 分钟攒满 100，突发时可瞬间放行 100 个，长期平均仍锁死 100/min；没有固定窗口的边界 2 倍突发问题。</p>
+<p><b>两个参数：</b>补充速率 = 长期平均限额；桶容量 = 最大突发（一般设限额本身或约 1.5 倍，理由是下游能承受的瞬时峰值）。</p>
+<p><b>和漏桶的区别：</b>漏桶本质是有界队列（buffer）——buffer 的是请求本身，固定速率漏出，平滑输出但增加排队延迟；令牌桶 buffer 的是额度，请求不排队。选哪个是选"让谁等"：令牌桶把等待推回给商户（429 + Retry-After），漏桶自己承担延迟。一句话：令牌桶管平均、放突发；漏桶管瞬时、削突发。</p>
+<p><b>单机实现要点：</b>懒计算（请求来时按时间差补令牌，不搞后台线程）、锁保护原子段、用 monotonic 时钟防时间回拨。</p>
+<pre><code>import time
+import threading
+
+class TokenBucket:
+    def __init__(self, capacity: float, refill_rate: float):
+        self.capacity = capacity        # max burst
+        self.refill_rate = refill_rate  # tokens/sec = long-term rate
+        self.tokens = capacity
+        self.last_refill = time.monotonic()
+        self.lock = threading.Lock()
+
+    def allow(self, cost: float = 1.0) -&gt; bool:
+        with self.lock:
+            now = time.monotonic()
+            elapsed = now - self.last_refill
+            self.tokens = min(self.capacity,
+                              self.tokens + elapsed * self.refill_rate)
+            self.last_refill = now
+            if self.tokens &gt;= cost:
+                self.tokens -= cost
+                return True
+            return False</code></pre>
+<p><b>生产实现（Redis Lua）：</b>整段脚本在 Redis 内单线程执行，天然原子；EXPIRE 自动清理闲置商户（恢复时间 capacity/rate）；now 由网关传入省往返；cost 参数支持不同接口不同权重（查询扣 1、退款扣 5）。</p>
+<pre><code>-- KEYS[1] = bucket key; ARGV: capacity, rate, now, cost
+local capacity = tonumber(ARGV[1])
+local rate     = tonumber(ARGV[2])
+local now      = tonumber(ARGV[3])
+local cost     = tonumber(ARGV[4])
+local data = redis.call(&#x27;HMGET&#x27;, KEYS[1], &#x27;tokens&#x27;, &#x27;last&#x27;)
+local tokens = tonumber(data[1]) or capacity
+local last   = tonumber(data[2]) or now
+tokens = math.min(capacity, tokens + (now - last) * rate)
+local allowed, retry_after = 0, 0
+if tokens &gt;= cost then
+    tokens = tokens - cost
+    allowed = 1
+else
+    retry_after = (cost - tokens) / rate
+end
+redis.call(&#x27;HMSET&#x27;, KEYS[1], &#x27;tokens&#x27;, tokens, &#x27;last&#x27;, now)
+redis.call(&#x27;EXPIRE&#x27;, KEYS[1], math.ceil(capacity / rate) + 60)
+return {allowed, retry_after}</code></pre>
 </div>
 </div>
 <div id="content-en" hidden>
@@ -540,6 +587,53 @@ def contains_duplicate_brute(nums):
 <p><b>Failure mode: fail open with a local fallback.</b> In payments, rejecting legitimate transactions costs more, and denying triggers merchant retry storms that slam back at double volume the moment you recover — worse than briefly letting traffic through. But fail open is not unconditional: each gateway keeps a coarse local token bucket in memory (limit divided by gateway count) and falls back to it when Redis is unavailable, so you neither block good traffic nor run completely unprotected.</p>
 <p><b>Multi-region: eventual consistency, Kafka for async reconciliation.</b> Strong cross-region consistency is too slow and expensive. Each region counts and decides locally, publishing usage events to Kafka for aggregate reconciliation, accepting brief over-limit windows. Be ready to quantify: with a global limit of 100/min and three regions maxing out at once, the worst case is roughly 3x over, lasting about as long as the sync delay. If the business cannot accept that, pre-split the quota by region (e.g. 40/30/30), trading utilisation for strictness.</p>
 <p><b>One-line summary:</b> token bucket for bursts, Redis+Lua for atomicity, fail open plus local fallback for outages, Kafka eventual consistency for multi-region — every choice maps to an explicit trade-off.</p>
+<h3>Token bucket deep dive + implementation (follow-up, 2026-12-26)</h3>
+<p><b>Model:</b> a bucket of fixed capacity (e.g. 100); tokens drip in at a steady rate (100/min is about 1.67/sec); a request proceeds only if it can take a token; overflow is discarded. The point is accumulated quota: a merchant quiet for a minute refills to 100 and can burst 100 requests instantly, while the long-term average stays locked at 100/min — with no fixed-window boundary double-burst.</p>
+<p><b>Two parameters:</b> refill rate = the long-term average limit; bucket capacity = the maximum burst (usually the limit itself or about 1.5x, justified by the instantaneous peak downstream can absorb).</p>
+<p><b>Versus leaky bucket:</b> a leaky bucket is essentially a bounded queue (a buffer) — it buffers the requests themselves and leaks them out at a fixed rate, smoothing output at the cost of queueing delay; a token bucket buffers quota, and requests never queue. Choosing is choosing who waits: token bucket pushes the wait back to the merchant (429 + Retry-After), leaky bucket absorbs the delay itself. In one line: token bucket governs the average and allows bursts; leaky bucket governs the instantaneous rate and shaves bursts.</p>
+<p><b>Single-node implementation points:</b> lazy refill (compute tokens from elapsed time on each request, no background thread), a lock around the atomic section, and a monotonic clock to survive wall-clock adjustments.</p>
+<pre><code>import time
+import threading
+
+class TokenBucket:
+    def __init__(self, capacity: float, refill_rate: float):
+        self.capacity = capacity        # max burst
+        self.refill_rate = refill_rate  # tokens/sec = long-term rate
+        self.tokens = capacity
+        self.last_refill = time.monotonic()
+        self.lock = threading.Lock()
+
+    def allow(self, cost: float = 1.0) -&gt; bool:
+        with self.lock:
+            now = time.monotonic()
+            elapsed = now - self.last_refill
+            self.tokens = min(self.capacity,
+                              self.tokens + elapsed * self.refill_rate)
+            self.last_refill = now
+            if self.tokens &gt;= cost:
+                self.tokens -= cost
+                return True
+            return False</code></pre>
+<p><b>Production implementation (Redis Lua):</b> the whole script runs single-threaded inside Redis, so it is naturally atomic; EXPIRE cleans up idle merchants automatically (recovery time is capacity/rate); passing now from the gateway saves a round trip; the cost parameter lets different endpoints charge different weights (query = 1, refund = 5).</p>
+<pre><code>-- KEYS[1] = bucket key; ARGV: capacity, rate, now, cost
+local capacity = tonumber(ARGV[1])
+local rate     = tonumber(ARGV[2])
+local now      = tonumber(ARGV[3])
+local cost     = tonumber(ARGV[4])
+local data = redis.call(&#x27;HMGET&#x27;, KEYS[1], &#x27;tokens&#x27;, &#x27;last&#x27;)
+local tokens = tonumber(data[1]) or capacity
+local last   = tonumber(data[2]) or now
+tokens = math.min(capacity, tokens + (now - last) * rate)
+local allowed, retry_after = 0, 0
+if tokens &gt;= cost then
+    tokens = tokens - cost
+    allowed = 1
+else
+    retry_after = (cost - tokens) / rate
+end
+redis.call(&#x27;HMSET&#x27;, KEYS[1], &#x27;tokens&#x27;, tokens, &#x27;last&#x27;, now)
+redis.call(&#x27;EXPIRE&#x27;, KEYS[1], math.ceil(capacity / rate) + 60)
+return {allowed, retry_after}</code></pre>
 </div>
 </div></main></div>
 <script>
