@@ -331,6 +331,43 @@ redis.call(&#x27;HMSET&#x27;, KEYS[1], &#x27;tokens&#x27;, tokens, &#x27;last&#x
 redis.call(&#x27;EXPIRE&#x27;, KEYS[1], math.ceil(capacity / rate) + 60)
 return {allowed, retry_after}</code></pre>
 </div>
+
+<div class="card">
+<h2>第7课 · AI 代码审查<span class="date">2026-12-27</span></h2>
+<span class="tag">练习待发回</span>
+<p><b>今天换个题型：AI 写好了代码，你来当 reviewer 找 bug。</b>这类题考的不是手速，而是你能不能说清代码本应维护什么、构造一个让它翻车的输入、再给出最小修复。</p>
+<div class="key">审查三步：<b>①先说契约/不变量</b>（重复元素算不算、顺序要不要、指针只能往哪走）<b>②构造对抗测试</b>（重复、边界、窗口已经缩过之后再出现旧元素）<b>③追踪变量</b>，指出哪一行破坏了不变量。</div>
+<h3>例题：AI 写的 Longest Substring Without Repeating Characters (LC3)</h3>
+<pre><code>def length_of_longest(s):
+    last = {}
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        if ch in last:
+            left = last[ch] + 1
+        last[ch] = right
+        best = max(best, right - left + 1)
+    return best</code></pre>
+<p><b>bug：left 会往回走。</b>dict 里存的是字符上次出现的位置，哪怕那个位置早已不在当前窗口里。拿 <code>s = "abba"</code> 追踪：right=2 遇到第二个 b，left 跳到 2；right=3 遇到 a，last['a']=0，于是 left 被拉回 1，窗口变成 "bba"——里面有两个 b，却算出长度 3，正确答案是 2。</p>
+<p><b>最小修复：</b><code>left = max(left, last[ch] + 1)</code>。一句话理由：滑动窗口的 left 只能前进不能后退，窗口外的位置是过期信息。复杂度 O(n) 时间、O(min(n, 字符集)) 空间。</p>
+<ul>
+<li>这段代码能通过 "abcabcbb" 这类常规例子，所以"跑通样例"不等于对——对抗测试要专门打"旧元素在窗口缩过之后再出现"。</li>
+<li>审查时先讲不变量再指行号，面试官听的是你的判断顺序，不是猜 bug 的运气。</li>
+</ul>
+<h3>练习 Intersection of Two Arrays II (LC350) · Easy（审查题）</h3>
+<p>给定两个整数数组 nums1 和 nums2，返回它们的交集：每个元素在结果中出现的次数，要和它在两个数组中都出现的次数一致（即取较小者），顺序任意。例：nums1=[1,2,2,1]，nums2=[2,2] → [2,2]；nums1=[4,9,5]，nums2=[9,4,9,8,4] → [4,9]（或 [9,4]）。</p>
+<p>AI 给出的实现如下，它有一个 bug：</p>
+<pre><code>from collections import Counter
+
+def intersect(nums1, nums2):
+    counts = Counter(nums1)
+    res = []
+    for x in nums2:
+        if counts[x] &gt; 0:
+            res.append(x)
+    return res</code></pre>
+<p>请你发回三样东西：①一句话说清 bug 是什么；②一个能让它翻车的最小测试（写出期望输出和实际输出）；③修复后的代码 + 时间/空间复杂度。加分追问：如果 nums1 巨大、装不进内存，你的方案怎么改？不用今晚赶，写完发我就行。</p>
+</div>
 </div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
@@ -634,6 +671,43 @@ end
 redis.call(&#x27;HMSET&#x27;, KEYS[1], &#x27;tokens&#x27;, tokens, &#x27;last&#x27;, now)
 redis.call(&#x27;EXPIRE&#x27;, KEYS[1], math.ceil(capacity / rate) + 60)
 return {allowed, retry_after}</code></pre>
+</div>
+
+<div class="card">
+<h2>Lesson 7 · AI Code Review<span class="date">2026-12-27</span></h2>
+<span class="tag">Practice pending</span>
+<p><b>A different format today: the AI wrote the code, and you are the reviewer hunting the bug.</b> This tests whether you can state what the code is supposed to maintain, construct an input that breaks it, and propose the smallest fix.</p>
+<div class="key">Three review steps: <b>1) state the contract/invariant</b> (do duplicates count, does order matter, which way may a pointer move), <b>2) build an adversarial test</b> (duplicates, boundaries, an old element reappearing after the window has shrunk), <b>3) trace the variables</b> and name the line that breaks the invariant.</div>
+<h3>Worked example: AI-written Longest Substring Without Repeating Characters (LC3)</h3>
+<pre><code>def length_of_longest(s):
+    last = {}
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        if ch in last:
+            left = last[ch] + 1
+        last[ch] = right
+        best = max(best, right - left + 1)
+    return best</code></pre>
+<p><b>The bug: left can move backwards.</b> The dict stores where a character last appeared, even if that position is no longer inside the current window. Trace <code>s = "abba"</code>: at right=2 the second b moves left to 2; at right=3 the a has last['a']=0, so left is pulled back to 1 and the window becomes "bba" — two b's inside, yet the code reports length 3 instead of the correct 2.</p>
+<p><b>Smallest fix:</b> <code>left = max(left, last[ch] + 1)</code>. One-line reason: in a sliding window, left only ever moves forward; positions outside the window are stale information. Complexity O(n) time, O(min(n, alphabet)) space.</p>
+<ul>
+<li>This code passes routine examples like "abcabcbb", so "the samples pass" proves little — an adversarial test specifically targets an old element reappearing after the window has shrunk.</li>
+<li>State the invariant before pointing at the line: interviewers are listening to your order of reasoning, not your luck at guessing bugs.</li>
+</ul>
+<h3>Practice: Intersection of Two Arrays II (LC350) · Easy (review format)</h3>
+<p>Given two integer arrays nums1 and nums2, return their intersection: each element must appear in the result as many times as it shows in both arrays (the smaller count), in any order. Examples: nums1=[1,2,2,1], nums2=[2,2] gives [2,2]; nums1=[4,9,5], nums2=[9,4,9,8,4] gives [4,9] (or [9,4]).</p>
+<p>Here is the AI's implementation; it contains one bug:</p>
+<pre><code>from collections import Counter
+
+def intersect(nums1, nums2):
+    counts = Counter(nums1)
+    res = []
+    for x in nums2:
+        if counts[x] &gt; 0:
+            res.append(x)
+    return res</code></pre>
+<p>Send back three things: 1) one sentence naming the bug; 2) the smallest test that breaks it, with expected vs actual output; 3) your fixed code plus its time/space complexity. Bonus follow-up: if nums1 were huge and did not fit in memory, how would your approach change? No rush tonight; send it when you are done.</p>
 </div>
 </div></main></div>
 <script>
