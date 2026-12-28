@@ -334,7 +334,7 @@ return {allowed, retry_after}</code></pre>
 
 <div class="card">
 <h2>第7课 · AI 代码审查<span class="date">2026-12-27</span></h2>
-<span class="tag">练习待发回</span>
+<span class="tag">练习已交</span>
 <p><b>今天换个题型：AI 写好了代码，你来当 reviewer 找 bug。</b>这类题考的不是手速，而是你能不能说清代码本应维护什么、构造一个让它翻车的输入、再给出最小修复。</p>
 <div class="key">审查三步：<b>①先说契约/不变量</b>（重复元素算不算、顺序要不要、指针只能往哪走）<b>②构造对抗测试</b>（重复、边界、窗口已经缩过之后再出现旧元素）<b>③追踪变量</b>，指出哪一行破坏了不变量。</div>
 <h3>例题：AI 写的 Longest Substring Without Repeating Characters (LC3)</h3>
@@ -367,6 +367,36 @@ def intersect(nums1, nums2):
             res.append(x)
     return res</code></pre>
 <p>请你发回三样东西：①一句话说清 bug 是什么；②一个能让它翻车的最小测试（写出期望输出和实际输出）；③修复后的代码 + 时间/空间复杂度。加分追问：如果 nums1 巨大、装不进内存，你的方案怎么改？不用今晚赶，写完发我就行。</p>
+</div>
+
+<div class="card">
+<h2>第8课 · 链表入门：反转链表<span class="date">2026-12-28</span></h2>
+<span class="tag">练习待发回</span>
+<p><b>第二周开始：链表 / 栈 / 队列。</b>链表和数组最大的不同是没有下标、不能随机访问，你手里只有每个节点的 <code>next</code> 指针。所以链表题的核心不是算，而是<b>改指针时别把后面的链弄丢</b>。</p>
+<div class="key">反转口诀：<b>先存 next，再掉头，最后前进</b>——存、转、走。任何一步顺序错了，链就断了。</div>
+<h3>例题：Reverse Linked List (LC206)</h3>
+<p>给定单链表头节点 head，把整条链表反转并返回新的头节点。例：1→2→3→4→5 变 5→4→3→2→1；空链表返回空；只有一个节点就返回它自己。</p>
+<p><b>思路：</b>维护两个指针。prev 指向已经反转好的前半段的头，curr 指向还没处理的部分的头。每一步把 curr 的 next 掉头指向 prev，然后两个指针一起往前挪一格。循环结束时 curr 是 None，prev 就是新头。</p>
+<pre><code>def reverse_list(head):
+    prev = None
+    curr = head
+    while curr:
+        nxt = curr.next   # 1. 先存：不存的话，掉头后就找不到后面了
+        curr.next = prev  # 2. 掉头
+        prev = curr       # 3. 前进
+        curr = nxt
+    return prev</code></pre>
+<p><b>拿 1→2→3 在脑子里跑一遍：</b>prev=None、curr=1 → 存 nxt=2，1.next=None，prev=1，curr=2 → 存 nxt=3，2.next=1，prev=2，curr=3 → 存 nxt=None，3.next=2，prev=3，curr=None，结束，返回 3。链变成 3→2→1，尾巴 1 的 next 是 None，干净收尾。</p>
+<ul>
+<li><b>最大的坑：没存 next 就掉头。</b><code>curr.next = prev</code> 一执行，原来的后半段就再也找不回来了——这是链表题最经典的翻车。</li>
+<li><b>返回 prev，不是 head。</b>反转后原来的 head 变成了尾巴，它的 next 是 None，返回它只会得到一个孤零零的节点。</li>
+<li><b>prev 初始化为 None 不是随手写的</b>：它同时保证了新尾巴的 next 是 None。空链表和单节点不用特判，循环自然处理。</li>
+<li>复杂度 O(n) 时间、O(1) 空间。面试追问常是递归版：能写，但递归深度是 n，空间 O(n)，长链表还可能爆栈——所以迭代版是默认答案，递归版提一句取舍就行。</li>
+</ul>
+<h3>练习：Palindrome Linked List (LC234) · Easy</h3>
+<p>给定单链表头节点 head，判断它是不是回文链表（正着读和倒着读一样），是返回 True，不是返回 False。例：1→2→2→1 返回 True；1→2 返回 False；1 返回 True。</p>
+<p>先交一个你能写对的版本，再想想 follow-up：能不能做到 O(n) 时间、O(1) 额外空间？把代码和复杂度一起发我，不用赶，写完发就行。</p>
+<p><b>一分钟小重测（上周的小错）：</b><code>seen = set()</code>，把 x 放进去这一行怎么写？顺手和练习一起发我。</p>
 </div>
 </div>
 <div id="content-en" hidden>
@@ -675,7 +705,7 @@ return {allowed, retry_after}</code></pre>
 
 <div class="card">
 <h2>Lesson 7 · AI Code Review<span class="date">2026-12-27</span></h2>
-<span class="tag">Practice pending</span>
+<span class="tag">Practice done</span>
 <p><b>A different format today: the AI wrote the code, and you are the reviewer hunting the bug.</b> This tests whether you can state what the code is supposed to maintain, construct an input that breaks it, and propose the smallest fix.</p>
 <div class="key">Three review steps: <b>1) state the contract/invariant</b> (do duplicates count, does order matter, which way may a pointer move), <b>2) build an adversarial test</b> (duplicates, boundaries, an old element reappearing after the window has shrunk), <b>3) trace the variables</b> and name the line that breaks the invariant.</div>
 <h3>Worked example: AI-written Longest Substring Without Repeating Characters (LC3)</h3>
@@ -708,6 +738,36 @@ def intersect(nums1, nums2):
             res.append(x)
     return res</code></pre>
 <p>Send back three things: 1) one sentence naming the bug; 2) the smallest test that breaks it, with expected vs actual output; 3) your fixed code plus its time/space complexity. Bonus follow-up: if nums1 were huge and did not fit in memory, how would your approach change? No rush tonight; send it when you are done.</p>
+</div>
+
+<div class="card">
+<h2>Lesson 8 · Linked Lists: Reversing a List<span class="date">2026-12-28</span></h2>
+<span class="tag">Practice pending</span>
+<p><b>Week two starts: linked lists, stacks and queues.</b> The big difference from arrays is that there are no indices and no random access — all you hold is each node's <code>next</code> pointer. So the core skill is not calculation, it is <b>rewiring pointers without losing the rest of the chain</b>.</p>
+<div class="key">Reversal mantra: <b>save next, turn around, then advance</b> — save, flip, move. Get the order wrong and the chain breaks.</div>
+<h3>Worked example: Reverse Linked List (LC206)</h3>
+<p>Given the head of a singly linked list, reverse the whole list and return the new head. Example: 1→2→3→4→5 becomes 5→4→3→2→1; an empty list returns empty; a single node returns itself.</p>
+<p><b>Approach:</b> keep two pointers. prev points at the head of the already-reversed prefix, curr at the head of the part not yet processed. Each step flips curr.next to point at prev, then both pointers advance one node. When curr reaches None, prev is the new head.</p>
+<pre><code>def reverse_list(head):
+    prev = None
+    curr = head
+    while curr:
+        nxt = curr.next   # 1. save: flip first and the rest is lost
+        curr.next = prev  # 2. flip
+        prev = curr       # 3. advance
+        curr = nxt
+    return prev</code></pre>
+<p><b>Trace 1→2→3 in your head:</b> prev=None, curr=1 → save nxt=2, 1.next=None, prev=1, curr=2 → save nxt=3, 2.next=1, prev=2, curr=3 → save nxt=None, 3.next=2, prev=3, curr=None, done, return 3. The chain is now 3→2→1 and the tail 1 has next=None, a clean ending.</p>
+<ul>
+<li><b>The classic trap: flipping before saving next.</b> Once <code>curr.next = prev</code> runs, the original remainder is unreachable forever.</li>
+<li><b>Return prev, not head.</b> After reversal the original head is the tail with next=None; returning it gives you one lonely node.</li>
+<li><b>prev starting as None is deliberate:</b> it also guarantees the new tail ends with next=None. Empty and single-node lists need no special case; the loop handles them.</li>
+<li>O(n) time, O(1) space. The usual follow-up is the recursive version: writable, but recursion depth is n, so O(n) space and a stack-overflow risk on long lists — the iterative version is the default answer, with the trade-off mentioned.</li>
+</ul>
+<h3>Practice: Palindrome Linked List (LC234) · Easy</h3>
+<p>Given the head of a singly linked list, return True if it is a palindrome (reads the same forwards and backwards), otherwise False. Examples: 1→2→2→1 returns True; 1→2 returns False; 1 returns True.</p>
+<p>First send a version you can get right, then think about the follow-up: can you do it in O(n) time and O(1) extra space? Send the code with its complexity; no rush.</p>
+<p><b>One-minute re-test (last week's slip):</b> with <code>seen = set()</code>, how do you write the line that puts x into it? Send that along with the practice.</p>
 </div>
 </div></main></div>
 <script>
