@@ -398,6 +398,39 @@ def intersect(nums1, nums2):
 <p>先交一个你能写对的版本，再想想 follow-up：能不能做到 O(n) 时间、O(1) 额外空间？把代码和复杂度一起发我，不用赶，写完发就行。</p>
 <p><b>一分钟小重测（上周的小错）：</b><code>seen = set()</code>，把 x 放进去这一行怎么写？顺手和练习一起发我。</p>
 </div>
+
+<div class="card">
+<h2>第9课 · 链表：哑节点 dummy<span class="date">2026-12-29</span></h2>
+<span class="tag">练习待发回</span>
+<p>链表题最烦的往往不是主逻辑，而是<b>头节点也可能被删掉、被换掉</b>，于是要写一堆特判。解法很简单：在真正的头前面先放一个假节点 dummy，最后返回 <code>dummy.next</code>。这样头节点和普通节点待遇完全一样，特判全消失。</p>
+<div class="key">口诀：<b>先放 dummy，tail 往后接，最后 return dummy.next</b>——dummy 本身永远不返回，它只是个占位的锚。</div>
+<h3>例题：Merge Two Sorted Lists (LC21)</h3>
+<p>给定两条升序单链表 list1 和 list2，把它们合并成一条升序链表并返回头节点。例：1→2→4 和 1→3→4 合并成 1→1→2→3→4→4；一条为空就返回另一条；两条都空返回空。</p>
+<p><b>思路：</b>这其实就是归并排序的 merge 步，只是搬到了链表上。dummy 先占位，tail 指向已合并部分的尾巴；每轮比较两个头，谁小就把谁接到 tail 后面，并把那条链表往前挪一格。有一条走完后，剩下的整段直接接上——它本身已经有序，不用一个个接。</p>
+<pre><code>def merge_two_lists(list1, list2):
+    dummy = ListNode(0)
+    tail = dummy
+    while list1 and list2:
+        if list1.val &lt;= list2.val:
+            tail.next = list1
+            list1 = list1.next
+        else:
+            tail.next = list2
+            list2 = list2.next
+        tail = tail.next
+    tail.next = list1 if list1 else list2  # 剩下的整段接上
+    return dummy.next</code></pre>
+<p><b>拿 1→2→4 和 1→3→4 跑一遍：</b>比较 1 和 1，<code>&lt;=</code> 取 list1 的 1 接上，tail 前进；比较 2 和 1，取 list2 的 1；比较 2 和 3，取 2；比较 4 和 3，取 3；比较 4 和 4，取 list1 的 4；list1 走完，把 list2 剩下的 4 整段接上。结果 1→1→2→3→4→4。</p>
+<ul>
+<li><b>为什么需要 dummy？</b>合并后的头可能是任意一条链表的头，不用 dummy 就得先特判谁是头、再单独维护。dummy 把这个特判消掉了——这正是它存在的全部意义。</li>
+<li><b>相等时用 <code>&lt;=</code> 取 list1</b>，让合并保持稳定（相等元素相对顺序不变）。面试时提一句 stable，印象分就有了。</li>
+<li><b>接节点前不用存 next</b>，因为我们是先 <code>tail.next = list1</code> 再 <code>list1 = list1.next</code>，顺序对了链就不会丢；反过来先挪指针再接，就会把节点弄丢。</li>
+<li>复杂度 O(m+n) 时间、O(1) 空间——我们复用原有节点，只多了一个 dummy。递归版也能写，但空间 O(m+n)，迭代版是默认答案。</li>
+</ul>
+<h3>练习：Remove Linked List Elements (LC203) · Easy</h3>
+<p>给定单链表头节点 head 和一个值 val，删掉所有值等于 val 的节点，返回新头节点。例：1→2→6→3→4→5→6、val=6，返回 1→2→3→4→5；7→7→7→7、val=7，返回空；空链表、val=1，返回空。</p>
+<p>这题就是 dummy 的主场：想想为什么头节点本身也可能要删，用了 dummy 之后代码能省掉什么特判。把代码和时间/空间复杂度一起发我，不用赶，写完发就行。</p>
+</div>
 </div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
@@ -768,6 +801,39 @@ def intersect(nums1, nums2):
 <p>Given the head of a singly linked list, return True if it is a palindrome (reads the same forwards and backwards), otherwise False. Examples: 1→2→2→1 returns True; 1→2 returns False; 1 returns True.</p>
 <p>First send a version you can get right, then think about the follow-up: can you do it in O(n) time and O(1) extra space? Send the code with its complexity; no rush.</p>
 <p><b>One-minute re-test (last week's slip):</b> with <code>seen = set()</code>, how do you write the line that puts x into it? Send that along with the practice.</p>
+</div>
+
+<div class="card">
+<h2>Lesson 9 · Linked Lists: The Dummy Node<span class="date">2026-12-29</span></h2>
+<span class="tag">Practice pending</span>
+<p>The annoying part of linked-list problems is rarely the main logic — it is that <b>the head itself may be deleted or replaced</b>, forcing a pile of special cases. The fix is simple: put a fake dummy node in front of the real head and return <code>dummy.next</code> at the end. The head then gets exactly the same treatment as every other node, and the special cases vanish.</p>
+<div class="key">Mantra: <b>place the dummy, append with tail, return dummy.next</b> — the dummy itself is never returned; it is just an anchor.</div>
+<h3>Worked example: Merge Two Sorted Lists (LC21)</h3>
+<p>Given two ascending singly linked lists, list1 and list2, merge them into one ascending list and return its head. Example: 1→2→4 and 1→3→4 merge into 1→1→2→3→4→4; if one list is empty, return the other; if both are empty, return empty.</p>
+<p><b>Approach:</b> this is the merge step of merge sort, moved onto linked lists. The dummy holds the place, tail points at the end of the merged part so far; each round compares the two heads, appends the smaller one after tail, and advances that list by one. When one list runs out, attach the remainder wholesale — it is already sorted, so there is no need to append node by node.</p>
+<pre><code>def merge_two_lists(list1, list2):
+    dummy = ListNode(0)
+    tail = dummy
+    while list1 and list2:
+        if list1.val &lt;= list2.val:
+            tail.next = list1
+            list1 = list1.next
+        else:
+            tail.next = list2
+            list2 = list2.next
+        tail = tail.next
+    tail.next = list1 if list1 else list2  # attach the rest wholesale
+    return dummy.next</code></pre>
+<p><b>Trace 1→2→4 and 1→3→4:</b> compare 1 and 1, <code>&lt;=</code> takes list1's 1, tail advances; compare 2 and 1, take list2's 1; compare 2 and 3, take 2; compare 4 and 3, take 3; compare 4 and 4, take list1's 4; list1 is exhausted, so attach list2's remaining 4 wholesale. Result: 1→1→2→3→4→4.</p>
+<ul>
+<li><b>Why the dummy?</b> The merged head could come from either list; without a dummy you must special-case who the head is and maintain it separately. The dummy removes that special case — that is its entire purpose.</li>
+<li><b>On ties, <code>&lt;=</code> takes from list1</b>, keeping the merge stable (equal elements keep their relative order). Mentioning stability in an interview earns easy credit.</li>
+<li><b>No need to save next before appending</b>, because we do <code>tail.next = list1</code> first and <code>list1 = list1.next</code> second; with the order right, nothing is lost. Advance first and append second, and the node is gone.</li>
+<li>O(m+n) time, O(1) space — we reuse the existing nodes and add only the dummy. A recursive version works too but costs O(m+n) space, so the iterative version is the default answer.</li>
+</ul>
+<h3>Practice: Remove Linked List Elements (LC203) · Easy</h3>
+<p>Given the head of a singly linked list and a value val, remove every node whose value equals val and return the new head. Examples: 1→2→6→3→4→5→6 with val=6 returns 1→2→3→4→5; 7→7→7→7 with val=7 returns empty; an empty list with val=1 returns empty.</p>
+<p>This is dummy-node home turf: think about why the head itself may need deleting, and which special case the dummy lets you drop. Send the code with its time/space complexity; no rush.</p>
 </div>
 </div></main></div>
 <script>
