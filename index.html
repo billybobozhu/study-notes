@@ -432,6 +432,34 @@ def intersect(nums1, nums2):
 <p>这题就是 dummy 的主场：想想为什么头节点本身也可能要删，用了 dummy 之后代码能省掉什么特判。把代码和时间/空间复杂度一起发我，不用赶，写完发就行。</p>
 </div>
 </div>
+
+<div class="card">
+<h2>第10课 · 链表：快慢指针<span class="date">2026-12-30</span></h2>
+<span class="tag">轻量版</span><span class="tag todo">可选练习</span>
+<p>链表没有下标、不能随机访问，但<b>两个速度不同的指针</b>能在一遍扫描里拿到很多信息：slow 每次走 1 步、fast 每次走 2 步。fast 走完时 slow 正好在中点；如果链表有环，fast 会在环里一圈圈追上 slow。</p>
+<div class="key">口诀：<b>slow 一步、fast 两步；相遇就是有环，fast 到头就是无环。</b></div>
+<h3>例题：Linked List Cycle (LC141)</h3>
+<p>给定单链表头节点 head，判断链表里有没有环（某个节点的 next 指回了前面的节点），有返回 True，没有返回 False。例：3→2→0→-4，-4 的 next 指回 2，返回 True；1→2，2 的 next 指回 1，返回 True；1→null 返回 False。</p>
+<p><b>思路：</b>最直白的做法是哈希集记走过的节点，重复出现就是环，O(n) 时间、O(n) 空间——先说这个保底。再优化到快慢指针：环里 fast 每轮比 slow 多走 1 步，相对距离每轮缩小 1，所以一定会相遇、不会跳过去错过。</p>
+<pre><code>def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False</code></pre>
+<ul>
+<li><b>循环条件必须同时查 <code>fast</code> 和 <code>fast.next</code></b>，不然 <code>fast.next.next</code> 会在 None 上报错；偶数长度链表最容易在这里翻车。</li>
+<li>比较用 <code>is</code> 不用 <code>==</code>：判断的是不是同一个节点对象，不是值相等——值相同的两个不同节点不算相遇。</li>
+<li>空链表和单节点无环时 while 直接不进，返回 False，不用特判。</li>
+<li>O(n) 时间、O(1) 空间。追问"环的入口在哪"是 LC142，进阶版，记住快慢指针是它的第一步就够了。</li>
+</ul>
+<h3>可选练习：Middle of the Linked List (LC876) · Easy</h3>
+<p>给定单链表头节点 head，返回链表的中间节点；如果有两个中间节点，返回第二个。例：1→2→3→4→5 返回节点 3（即 3→4→5）；1→2→3→4→5→6 返回节点 4（即 4→5→6）；1 返回节点 1。</p>
+<p>想想 fast 走到头时 slow 在哪，偶数长度时为什么正好落在第二个中间节点。有空时把代码和时间/空间复杂度一起发我就行，不用赶。</p>
+</div>
+</div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
 <div class="sub">Started 2026-12-21 · worked example first, then practice · updated daily by mumu</div>
@@ -834,6 +862,34 @@ def intersect(nums1, nums2):
 <h3>Practice: Remove Linked List Elements (LC203) · Easy</h3>
 <p>Given the head of a singly linked list and a value val, remove every node whose value equals val and return the new head. Examples: 1→2→6→3→4→5→6 with val=6 returns 1→2→3→4→5; 7→7→7→7 with val=7 returns empty; an empty list with val=1 returns empty.</p>
 <p>This is dummy-node home turf: think about why the head itself may need deleting, and which special case the dummy lets you drop. Send the code with its time/space complexity; no rush.</p>
+</div>
+</div>
+
+<div class="card">
+<h2>Lesson 10 · Linked Lists: Fast and Slow Pointers<span class="date">2026-12-30</span></h2>
+<span class="tag">Light version</span><span class="tag todo">Optional practice</span>
+<p>A linked list has no indices and no random access, but <b>two pointers moving at different speeds</b> can extract a lot in a single pass: slow moves 1 step at a time, fast moves 2. When fast reaches the end, slow sits exactly at the midpoint; if the list has a cycle, fast will lap around and catch slow inside it.</p>
+<div class="key">Mantra: <b>slow one step, fast two steps; meeting means a cycle, fast reaching the end means no cycle.</b></div>
+<h3>Worked example: Linked List Cycle (LC141)</h3>
+<p>Given the head of a singly linked list, return True if the list contains a cycle (some node's next points back to an earlier node), otherwise False. Examples: 3→2→0→-4 with -4's next pointing back to 2 returns True; 1→2 with 2's next pointing back to 1 returns True; 1→null returns False.</p>
+<p><b>Approach:</b> the straightforward version stores visited nodes in a hash set; a repeat means a cycle. That is O(n) time and O(n) space — state it first as the fallback. Then optimise to fast/slow pointers: inside a cycle, fast gains 1 step on slow every round, so the gap shrinks by 1 each round and they are guaranteed to meet rather than jump past each other.</p>
+<pre><code>def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False</code></pre>
+<ul>
+<li><b>The loop condition must check both <code>fast</code> and <code>fast.next</code></b>, otherwise <code>fast.next.next</code> errors on None; even-length lists are where this bites.</li>
+<li>Compare with <code>is</code>, not <code>==</code>: we care whether it is the same node object, not whether values are equal — two different nodes with the same value do not count as meeting.</li>
+<li>For an empty list or a single acyclic node, the while loop never runs and we return False; no special case needed.</li>
+<li>O(n) time, O(1) space. The follow-up "where does the cycle start?" is LC142, the advanced version; for now, remember fast/slow is its first step.</li>
+</ul>
+<h3>Optional practice: Middle of the Linked List (LC876) · Easy</h3>
+<p>Given the head of a singly linked list, return the middle node; if there are two middle nodes, return the second one. Examples: 1→2→3→4→5 returns node 3 (i.e. 3→4→5); 1→2→3→4→5→6 returns node 4 (i.e. 4→5→6); 1 returns node 1.</p>
+<p>Think about where slow ends up when fast reaches the end, and why an even-length list lands exactly on the second middle node. Send the code with its time/space complexity whenever you have a moment; no rush.</p>
 </div>
 </div></main></div>
 <script>
