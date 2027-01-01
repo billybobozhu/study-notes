@@ -488,6 +488,48 @@ def intersect(nums1, nums2):
 <p>设计一个栈，支持 push(x)、pop()、top()（看栈顶）和 getMin()（取栈中最小值），且<b>每个操作都是 O(1)</b>。例：push(-2)、push(0)、push(-3) 后 getMin() 返回 -3；pop() 后 top() 返回 0，getMin() 返回 -2。</p>
 <p>难点就在 getMin 也要 O(1)，不能每次扫描全栈。跨年夜不用今晚交，有空把代码和每个操作的时间/空间复杂度一起发我就行；卡住了再找我要提示。</p>
 </div>
+
+<div class="card">
+<h2>第12课 · 队列：先进先出<span class="date">2027-01-01</span></h2>
+<span class="tag todo">练习待做</span>
+<p>新年第一课，接着昨天的栈讲<b>队列（queue）</b>：一端进、另一端出，<b>先进先出（FIFO）</b>，就像排队。BFS、任务调度、限流窗口背后都是它。Python 里用 <code>collections.deque</code>：<code>append</code> 入队、<code>popleft</code> 出队，都是 O(1)；千万别用 list 的 <code>pop(0)</code>，那是 O(n)，后面所有元素都要往前挪。</p>
+<div class="key">口诀：<b>两个栈倒一次，顺序就翻过来了——只在出队栈空时才倒。</b></div>
+<h3>例题：Implement Queue using Stacks (LC232)</h3>
+<p>只用栈操作实现队列的 push(x)（入队）、pop()（出队并返回队首）、peek()（看队首）、empty()。例：push(1)、push(2) 后 peek() 返回 1，pop() 返回 1，empty() 返回 False。</p>
+<p><b>思路：</b>栈是后进先出，队列要先进先出，差的就是一个"翻转"。用两个栈：<code>in_stack</code> 只管入队，<code>out_stack</code> 只管出队。入队直接压进 in；出队时如果 out 是空的，就把 in 全部倒进 out——倒的过程中顺序翻转，最早进来的跑到 out 栈顶，正好先出。</p>
+<pre><code>class MyQueue:
+    def __init__(self):
+        self.in_stack = []
+        self.out_stack = []
+
+    def push(self, x):
+        self.in_stack.append(x)
+
+    def _pour(self):
+        if not self.out_stack:          # 只在空时倒
+            while self.in_stack:
+                self.out_stack.append(self.in_stack.pop())
+
+    def pop(self):
+        self._pour()
+        return self.out_stack.pop()
+
+    def peek(self):
+        self._pour()
+        return self.out_stack[-1]
+
+    def empty(self):
+        return not self.in_stack and not self.out_stack</code></pre>
+<ul>
+<li><b>只在 out 空时倒</b>：out 里还有元素时再倒，新元素会压到旧元素上面，顺序就乱了。这是这道题唯一的坑。</li>
+<li><b>均摊 O(1)</b>：单次 pop 可能要倒 n 个，看着是 O(n)；但每个元素一生只被倒一次，n 次操作总共 O(n)，平均每次 O(1)。面试官问复杂度时，"均摊"这个词要说出来。</li>
+<li>empty 要同时看两个栈，只看一个会误判。</li>
+<li>真实工程里直接用 deque；这道题考的是"用一种结构模拟另一种"和均摊分析，Staff 面试里这正是加分点。</li>
+</ul>
+<h3>练习：Implement Stack using Queues (LC225) · Easy</h3>
+<p>反过来：只用队列操作（入队、出队、看队首、判空、取大小）实现栈的 push(x)、pop()、top()、empty()。例：push(1)、push(2) 后 top() 返回 2，pop() 返回 2，empty() 返回 False。</p>
+<p>想想为什么这边没法像例题那样均摊 O(1)，哪一步必须付出 O(n)。元旦不用今晚交，有空把代码和每个操作的时间/空间复杂度一起发我就行；卡住了再找我要提示。</p>
+</div>
 </div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
@@ -948,6 +990,47 @@ def intersect(nums1, nums2):
 <h3>Practice: Min Stack (LC155) · Medium</h3>
 <p>Design a stack supporting push(x), pop(), top() (peek at the top element) and getMin() (the minimum element in the stack), with <b>every operation in O(1)</b>. Example: after push(-2), push(0), push(-3), getMin() returns -3; after pop(), top() returns 0 and getMin() returns -2.</p>
 <p>The hard part is getMin in O(1) — scanning the whole stack each time does not count. It is New Year's Eve, so no need to hand it in tonight; send the code with each operation's time/space complexity whenever you have a moment, and ask me for a hint if you get stuck.</p>
+</div>
+<div class="card">
+<h2>Lesson 12 · Queues: First In, First Out<span class="date">2027-01-01</span></h2>
+<span class="tag todo">Practice pending</span>
+<p>First lesson of the new year, following yesterday's stack with the <b>queue</b>: elements enter at one end and leave at the other, <b>first in, first out (FIFO)</b>, like a line of people. BFS, task scheduling and rate-limit windows all run on it. In Python use <code>collections.deque</code>: <code>append</code> enqueues and <code>popleft</code> dequeues, both O(1); never use a list's <code>pop(0)</code>, which is O(n) because every remaining element shifts forward.</p>
+<div class="key">Mantra: <b>pour one stack into another and the order flips — pour only when the out-stack is empty.</b></div>
+<h3>Worked example: Implement Queue using Stacks (LC232)</h3>
+<p>Using only stack operations, implement a queue with push(x) (enqueue), pop() (dequeue and return the front), peek() (view the front) and empty(). Example: after push(1), push(2), peek() returns 1, pop() returns 1, empty() returns False.</p>
+<p><b>Approach:</b> a stack is last-in-first-out and a queue needs first-in-first-out; the difference is one reversal. Use two stacks: <code>in_stack</code> only receives, <code>out_stack</code> only serves. Enqueue pushes onto in; when dequeuing and out is empty, pour everything from in into out — the pour reverses the order, so the earliest element lands on top of out and leaves first.</p>
+<pre><code>class MyQueue:
+    def __init__(self):
+        self.in_stack = []
+        self.out_stack = []
+
+    def push(self, x):
+        self.in_stack.append(x)
+
+    def _pour(self):
+        if not self.out_stack:          # pour only when empty
+            while self.in_stack:
+                self.out_stack.append(self.in_stack.pop())
+
+    def pop(self):
+        self._pour()
+        return self.out_stack.pop()
+
+    def peek(self):
+        self._pour()
+        return self.out_stack[-1]
+
+    def empty(self):
+        return not self.in_stack and not self.out_stack</code></pre>
+<ul>
+<li><b>Pour only when out is empty</b>: pouring while out still holds elements puts new elements on top of old ones and scrambles the order. This is the one trap in the problem.</li>
+<li><b>Amortised O(1)</b>: a single pop may pour n elements and look like O(n), but each element is poured only once in its life, so n operations cost O(n) in total — O(1) on average. Say the word "amortised" when the interviewer asks about complexity.</li>
+<li>empty must check both stacks; checking only one gives false answers.</li>
+<li>In real engineering you would just use a deque; this problem tests simulating one structure with another, plus amortised analysis — exactly the kind of point that scores in a staff-level interview.</li>
+</ul>
+<h3>Practice: Implement Stack using Queues (LC225) · Easy</h3>
+<p>The reverse: using only queue operations (enqueue, dequeue, peek at the front, check empty, get size), implement a stack with push(x), pop(), top() and empty(). Example: after push(1), push(2), top() returns 2, pop() returns 2, empty() returns False.</p>
+<p>Think about why this direction cannot reach amortised O(1) the way the example did, and which step has to pay O(n). It is New Year's Day, so no need to hand it in tonight; send the code with each operation's time/space complexity whenever you have a moment, and ask me for a hint if you get stuck.</p>
 </div>
 </div></main></div>
 <script>
