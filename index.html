@@ -530,6 +530,27 @@ def intersect(nums1, nums2):
 <p>反过来：只用队列操作（入队、出队、看队首、判空、取大小）实现栈的 push(x)、pop()、top()、empty()。例：push(1)、push(2) 后 top() 返回 2，pop() 返回 2，empty() 返回 False。</p>
 <p>想想为什么这边没法像例题那样均摊 O(1)，哪一步必须付出 O(n)。元旦不用今晚交，有空把代码和每个操作的时间/空间复杂度一起发我就行；卡住了再找我要提示。</p>
 </div>
+
+<div class="card">
+<h2>第13课 · 系统设计：支付幂等<span class="date">2027-01-02</span></h2>
+<span class="tag todo">练习待做</span>
+<p><b>周六系统设计第二题。</b>题目：设计一个支付下单 API，商户重试（网络超时、自己系统抖动）时不能重复扣款——同一笔支付请求发多少次，结果都只能扣一次。这就是<b>幂等（idempotency）</b>，支付系统里最经典的一道题，正好是你的主场。</p>
+<div class="key">核心一句话：<b>客户端生成幂等键（Idempotency-Key），服务端靠数据库唯一约束"占坑"，重复请求直接返回第一次的结果。</b>记住：防重复靠的是唯一约束，不是先查再写——并发下先查后写必漏。</div>
+<h3>例题讲解（我走前半程，你画后半程）</h3>
+<p><b>1）先澄清：</b>幂等键由谁生成（商户客户端生成 UUID，还是服务端）？键的有效期多久（24 小时？7 天）？同一个键但参数不同（金额改了）怎么办——这是商户 bug，应该报错还是当新请求？支付是同步返回结果，还是异步处理、靠回调/webhook 通知？这些问题问出口，就是 Staff 的味道。</p>
+<p><b>2）估算量级：</b>假设峰值 5,000 TPS 下单，每笔存一条幂等记录（键 + 请求指纹 + 状态 + 响应快照，约 1KB），24 小时就是约 4.3 亿条、400GB 量级——所以过期清理和存储选型必须提前想，不能无脑全塞一张表不清理。数字不用精确，量级对了就行。</p>
+<p><b>3）API 设计：</b><code>POST /payments</code>，请求头带 <code>Idempotency-Key: &lt;uuid&gt;</code>，请求体是金额、币种、付款方、收款方。响应返回支付单号和状态（processing / succeeded / failed）。重复请求返回<b>和第一次完全相同</b>的响应，包括同一个支付单号。</p>
+<p><b>4）核心机制（这道题的心脏）：</b>收到请求先算请求指纹（关键字段的哈希），然后往幂等表插入一行，<code>(merchant_id, idempotency_key)</code> 上有唯一约束。插入成功 = 你是第一个，正常处理并把结果写回这行；插入撞唯一约束 = 重复请求，读出已有行：指纹不同 → 返回 422（同键不同参，商户 bug）；状态是处理中 → 返回 409 或让它稍后重试；已完成 → 直接回放保存的响应。为什么必须靠唯一约束占坑？因为"先 SELECT 查有没有、没有再 INSERT"在两个并发请求同时到达时会双双查到"没有"，然后双双扣款——竞态窗口就在那一瞬间，唯一约束是数据库替你做的原子判断。</p>
+<h3>练习：你画后半程（系统设计，无当晚期限）</h3>
+<p>同一道题：支付下单 API，峰值 5,000 TPS，商户会重试，绝不能重复扣款。把你的设计发我，重点回答四个问题：</p>
+<ul>
+<li>幂等记录存在哪（关系库 / Redis / 其他）？为什么？过期怎么清理？</li>
+<li>两个一模一样的请求同一毫秒到达，你的设计怎么保证只有一个真正执行扣款？另一个拿到什么响应？</li>
+<li>最难的场景：我们已经调了下游银行扣款，但银行超时没回结果——这笔到底扣没扣？你的系统怎么处理这种"未知状态"，商户重试时返回什么？</li>
+<li>多区域部署时，同一商户的重试可能落到另一个区域，幂等还成立吗？你怎么取舍一致性和可用性？</li>
+</ul>
+<p>不用写代码，文字或草图都行。周六晚上不用赶，有空发我，我按面试官的方式挑刺追问。</p>
+</div>
 </div>
 <div id="content-en" hidden>
 <h1>Study Notes</h1>
@@ -1031,6 +1052,27 @@ def intersect(nums1, nums2):
 <h3>Practice: Implement Stack using Queues (LC225) · Easy</h3>
 <p>The reverse: using only queue operations (enqueue, dequeue, peek at the front, check empty, get size), implement a stack with push(x), pop(), top() and empty(). Example: after push(1), push(2), top() returns 2, pop() returns 2, empty() returns False.</p>
 <p>Think about why this direction cannot reach amortised O(1) the way the example did, and which step has to pay O(n). It is New Year's Day, so no need to hand it in tonight; send the code with each operation's time/space complexity whenever you have a moment, and ask me for a hint if you get stuck.</p>
+</div>
+
+<div class="card">
+<h2>Lesson 13 · System Design: Payment Idempotency<span class="date">2027-01-02</span></h2>
+<span class="tag todo">Practice pending</span>
+<p><b>Second weekend system-design lesson.</b> The prompt: design a payment creation API where merchant retries (network timeouts, their own system hiccups) must never charge twice — the same payment request, sent any number of times, charges exactly once. This is <b>idempotency</b>, the classic payments design question, right on your home turf.</p>
+<div class="key">The core in one line: <b>the client generates an Idempotency-Key, the server claims it with a database unique constraint, and duplicate requests replay the first result.</b> Remember: duplicate prevention relies on the unique constraint, not check-then-write — check-then-write always leaks under concurrency.</div>
+<h3>Worked walkthrough (I take the first half, you sketch the rest)</h3>
+<p><b>1) Clarify first:</b> who generates the idempotency key (merchant-side UUID, or the server)? How long is a key valid (24 hours? 7 days)? Same key but different parameters (amount changed) — that is a merchant bug; error out or treat as new? Is payment synchronous, or asynchronous with callbacks/webhooks? Asking these out loud is what sounds Staff-level.</p>
+<p><b>2) Estimate scale:</b> assume 5,000 TPS peak order creation; each request stores one idempotency record (key + request fingerprint + status + response snapshot, roughly 1KB), so 24 hours is about 430 million rows, around 400GB — expiry cleanup and storage choice must be thought through up front, not one ever-growing table. The numbers need the right order of magnitude, not precision.</p>
+<p><b>3) API:</b> <code>POST /payments</code> with header <code>Idempotency-Key: &lt;uuid&gt;</code> and a body of amount, currency, payer, payee. The response carries the payment id and status (processing / succeeded / failed). A duplicate request returns <b>exactly the same response as the first</b>, including the same payment id.</p>
+<p><b>4) The core mechanism (the heart of this question):</b> hash the key request fields into a fingerprint, then insert a row into the idempotency table, which has a unique constraint on <code>(merchant_id, idempotency_key)</code>. Insert succeeds = you are first; process normally and write the result back into that row. Insert hits the unique constraint = duplicate; read the existing row: different fingerprint → 422 (same key, different parameters, merchant bug); still processing → 409 or ask to retry shortly; completed → replay the stored response. Why must the claim go through the unique constraint? Because "SELECT to check, then INSERT if absent" lets two concurrent requests both see "absent" and both charge — the race window is that instant, and the unique constraint is the database making the decision atomically for you.</p>
+<h3>Practice: you sketch the second half (system design, no same-night deadline)</h3>
+<p>Same prompt: a payment creation API at 5,000 TPS peak, merchants retry, never charge twice. Send me your design, focusing on four questions:</p>
+<ul>
+<li>Where do idempotency records live (relational DB / Redis / something else)? Why? How are expired records cleaned up?</li>
+<li>Two identical requests arrive in the same millisecond — how does your design guarantee only one actually charges? What response does the other one get?</li>
+<li>The hardest case: we already called the downstream bank to charge, but the bank timed out with no result — did it charge or not? How does your system handle this unknown state, and what does a merchant retry get back?</li>
+<li>With multi-region deployment, a merchant retry may land in another region — does idempotency still hold? How do you trade off consistency against availability?</li>
+</ul>
+<p>No code needed; text or a rough sketch is fine. It is Saturday night, no rush — send it when you have a moment and I will review it like an interviewer, poking holes and adding follow-ups.</p>
 </div>
 </div></main></div>
 <script>
